@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe AI</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: linear-gradient(135deg, #4e73df, #1cc88a);
+    color: white;
+}
+
+h1 { margin-top: 20px; }
+
+.mode-select {
+    margin: 10px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    gap: 10px;
+    justify-content: center;
+    margin: 20px auto;
+}
+
+.cell {
+    width: 100px;
+    height: 100px;
+    background: white;
+    color: black;
+    font-size: 40px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 10px;
+}
+
+.cell:hover { background: #eee; }
+
+.winner {
+    background: gold !important;
+}
+
+.status { margin: 10px; }
+
+button {
+    padding: 8px 15px;
+    margin: 5px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🎮 Tic Tac Toe</h1>
+
+<div class="mode-select">
+    <button onclick="setMode('human')">Human vs Human</button>
+    <button onclick="setMode('ai')">Human vs AI</button>
+</div>
+
+<div class="status" id="status">Pilih Mode</div>
+
+<div class="board" id="board"></div>
+
+<button onclick="restartGame()">Main Lagi</button>
+
+<script>
+let board = ["","","","","","","","",""];
+let currentPlayer = "X";
+let gameActive = false;
+let mode = "human";
+
+const boardElement = document.getElementById("board");
+const statusDisplay = document.getElementById("status");
+
+const winConditions = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+];
+
+function setMode(selectedMode){
+    mode = selectedMode;
+    restartGame();
+}
+
+function createBoard(){
+    boardElement.innerHTML = "";
+    board.forEach((cell,index)=>{
+        const cellElement = document.createElement("div");
+        cellElement.classList.add("cell");
+        cellElement.dataset.index = index;
+        cellElement.innerHTML = cell;
+        cellElement.addEventListener("click", handleClick);
+        boardElement.appendChild(cellElement);
+    });
+}
+
+function handleClick(){
+    const index = this.dataset.index;
+
+    if(board[index] !== "" || !gameActive) return;
+
+    makeMove(index);
+
+    if(mode === "ai" && gameActive && currentPlayer === "O"){
+        setTimeout(aiMove, 500);
+    }
+}
+
+function makeMove(index){
+    board[index] = currentPlayer;
+    boardElement.children[index].innerHTML = currentPlayer;
+    checkWinner();
+}
+
+function aiMove(){
+    let move = findBestMove("O") || findBestMove("X") || getRandomMove();
+    makeMove(move);
+}
+
+function findBestMove(player){
+    for(let condition of winConditions){
+        const [a,b,c] = condition;
+        let values = [board[a], board[b], board[c]];
+        if(values.filter(v=>v===player).length===2 && values.includes("")){
+            return condition[values.indexOf("")];
+        }
+    }
+    return null;
+}
+
+function getRandomMove(){
+    let empty = board.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+    return empty[Math.floor(Math.random()*empty.length)];
+}
+
+function checkWinner(){
+    for(let condition of winConditions){
+        const [a,b,c] = condition;
+        if(board[a] && board[a]===board[b] && board[a]===board[c]){
+            highlightWinner(condition);
+            statusDisplay.innerHTML = "🎉 " + currentPlayer + " Menang!";
+            gameActive = false;
+            return;
+        }
+    }
+
+    if(!board.includes("")){
+        statusDisplay.innerHTML = "🤝 Seri!";
+        gameActive = false;
+        return;
+    }
+
+    currentPlayer = currentPlayer==="X"?"O":"X";
+    statusDisplay.innerHTML = "Giliran: " + currentPlayer;
+}
+
+function highlightWinner(condition){
+    condition.forEach(i=>{
+        boardElement.children[i].classList.add("winner");
+    });
+}
+
+function restartGame(){
+    board = ["","","","","","","","",""];
+    currentPlayer = "X";
+    gameActive = true;
+    statusDisplay.innerHTML = "Giliran: X";
+    createBoard();
+}
+
+createBoard();
+</script>
+
+</body>
+</html>
